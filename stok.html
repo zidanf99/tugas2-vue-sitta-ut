@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Bahan Ajar - SITTA UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+</head>
+<body>
+
+    <div id="app">
+        <nav>
+            <span style="color: white; font-weight: bold; cursor: pointer;" onclick="window.location.href='index.html'">← Dashboard SITTA UT</span>
+            <div>
+                <a href="stok.html" style="text-decoration: underline;">Stok Bahan Ajar</a>
+                <a href="tracking.html">Tracking DO</a>
+            </div>
+        </nav>
+
+        <div class="container">
+            <h2>Halaman Stok Bahan Ajar</h2>
+
+            <div class="grid-filter">
+                <div class="form-group">
+                    <label>Filter UT-Daerah:</label>
+                    <select v-model="filterUPBJJ">
+                        <option value="">-- Semua Daerah --</option>
+                        <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">{{ daerah }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group" v-if="filterUPBJJ">
+                    <label>Filter Kategori Mata Kuliah:</label>
+                    <select v-model="filterKategori">
+                        <option value="">-- Semua Kategori --</option>
+                        <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Urutkan Berdasarkan:</label>
+                    <select v-model="sortBy">
+                        <option value="judul">Judul</option>
+                        <option value="qty">Stok (QTY)</option>
+                        <option value="harga">Harga</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="flex-direction: row; align-items: center; gap: 5px; margin-top: 15px;">
+                    <input type="checkbox" id="reorderCheck" v-model="filterReorderOnly">
+                    <label for="reorderCheck" style="color: var(--danger); cursor: pointer;">Tampilkan Butuh Re-order Saja (< safety / kosong)</label>
+                </div>
+
+                <button class="btn-reset" @click="resetFilters" style="margin-left: auto;">Reset Filter</button>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kode MK</th>
+                        <th>Nama Mata Kuliah</th>
+                        <th>Kategori</th>
+                        <th>UT-Daerah</th>
+                        <th>Rak</th>
+                        <th>Harga</th>
+                        <th>QTY</th>
+                        <th>Safety</th>
+                        <th>Status</th>
+                        <th>Catatan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(item, index) in filteredAndSortedStok" :key="item.kode">
+                        <td>{{ item.kode }}</td>
+                        <td>{{ item.judul }}</td>
+                        <td>{{ item.kategori }}</td>
+                        <td>{{ item.upbjj }}</td>
+                        <td>{{ item.lokasiRak }}</td>
+                        <td>Rp {{ item.harga.toLocaleString() }}</td>
+                        <td>{{ item.qty }}</td>
+                        <td>{{ item.safety }}</td>
+                        <td>
+                            <span v-if="item.qty === 0" class="badge status-kosong">🔴 Kosong</span>
+                            <span v-else-if="item.qty < item.safety" class="badge status-menipis">🟠 Menipis</span>
+                            <span v-else class="badge status-aman">🟢 Aman</span>
+                        </td>
+                        <td v-html="item.catatanHTML"></td>
+                        <td>
+                            <button @click="pilihEdit(item)" style="padding: 5px 10px; background-color: #e67e22;">Edit</button>
+                        </td>
+                    </tr>
+                    <tr v-if="filteredAndSortedStok.length === 0">
+                        <td colspan="11" style="text-align: center; color: #888;">Data tidak ditemukan berdasarkan kriteria pencarian.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="form-box" v-if="formEdit.isEditing" style="border-color: #e67e22; background: #fffdf9;">
+                <h3>Form Edit Stok: {{ formEdit.judul }}</h3>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div class="form-group">
+                        <label>Jumlah Stok (QTY):</label>
+                        <input type="number" v-model.number="formEdit.qty" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Safety Stok:</label>
+                        <input type="number" v-model.number="formEdit.safety" min="0">
+                    </div>
+                    <div class="form-group" style="flex-grow: 1;">
+                        <label>Catatan (Mendukung HTML):</label>
+                        <input type="text" v-model="formEdit.catatanHTML" style="width: 100%;">
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button @click="simpanEdit" style="background-color: #e67e22;">Update Stok</button>
+                    <button @click="formEdit.isEditing = false" class="btn-reset">Batal</button>
+                </div>
+            </div>
+
+            <div class="form-box">
+                <h3>Formulir Tambah Data Bahan Ajar Baru</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>Kode Mata Kuliah:</label>
+                        <input type="text" v-model="formTambah.kode" placeholder="Contoh: MSIM4500">
+                    </div>
+                    <div class="form-group">
+                        <label>Judul Mata Kuliah:</label>
+                        <input type="text" v-model="formTambah.judul" placeholder="Contoh: Analisis Sistem">
+                    </div>
+                    <div class="form-group">
+                        <label>Kategori:</label>
+                        <select v-model="formTambah.kategori">
+                            <option value="">-- Pilih --</option>
+                            <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>UT-Daerah:</label>
+                        <select v-model="formTambah.upbjj">
+                            <option value="">-- Pilih --</option>
+                            <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">{{ daerah }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Lokasi Rak:</label>
+                        <input type="text" v-model="formTambah.lokasiRak" placeholder="Contoh: R4-D1">
+                    </div>
+                    <div class="form-group">
+                        <label>Harga Pokok:</label>
+                        <input type="number" v-model.number="formTambah.harga" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Jumlah Stok Awal:</label>
+                        <input type="number" v-model.number="formTambah.qty" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Safety Stock:</label>
+                        <input type="number" v-model.number="formTambah.safety" min="0">
+                    </div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button @click="tambahBahanAjar" :disabled="!isFormTambahValid">Simpan Data Baru</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="js/stok-app.js"></script>
+</body>
+</html>

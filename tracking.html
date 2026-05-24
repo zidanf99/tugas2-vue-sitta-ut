@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking Delivery Order - SITTA UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+</head>
+<body>
+
+    <div id="app">
+        <nav>
+            <span style="color: white; font-weight: bold; cursor: pointer;" onclick="window.location.href='index.html'">← Dashboard SITTA UT</span>
+            <div>
+                <a href="stok.html">Stok Bahan Ajar</a>
+                <a href="tracking.html" style="text-decoration: underline;">Tracking DO</a>
+            </div>
+        </nav>
+
+        <div class="container">
+            <h2>Tracking Delivery Order (DO) Bahan Ajar</h2>
+
+            <div class="form-box" style="margin-top: 10px; margin-bottom: 30px;">
+                <h3>Buat Delivery Order Baru</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>Nomor DO (Otomatis):</label>
+                        <input type="text" :value="generateNomorDO" disabled style="background-color: #eee; font-weight: bold;">
+                    </div>
+                    <div class="form-group">
+                        <label>NIM Mahasiswa:</label>
+                        <input type="text" v-model="formDO.nim" placeholder="Masukkan NIM (9 digit)">
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Penerima:</label>
+                        <input type="text" v-model="formDO.nama" placeholder="Nama Lengkap">
+                    </div>
+                    <div class="form-group">
+                        <label>Pilihan Ekspedisi:</label>
+                        <select v-model="formDO.ekspedisi">
+                            <option value="">-- Pilih Ekspedisi --</option>
+                            <option v-for="exp in pengirimanList" :key="exp.kode" :value="exp.nama">{{ exp.nama }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Paket Bahan Ajar:</label>
+                        <select v-model="formDO.paketKode">
+                            <option value="">-- Pilih Paket --</option>
+                            <option v-for="p in paket" :key="p.kode" :value="p.kode">
+                                {{ p.kode }} - {{ p.nama }}
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Kirim:</label>
+                        <input type="date" v-model="formDO.tanggalKirim">
+                    </div>
+                    <div class="form-group">
+                        <label>Total Harga:</label>
+                        <input type="text" :value="'Rp ' + formDO.total.toLocaleString()" disabled style="background-color: #eee; font-weight: bold;">
+                    </div>
+                </div>
+
+                <div v-if="detailIsiPaket.length > 0" style="margin-top: 15px; padding: 10px; background: #eef7ff; border-left: 4px solid var(--primary); border-radius: 4px;">
+                    <strong>Isi Detail Paket Terpilih:</strong>
+                    <ul style="margin: 5px 0 0 20px; padding: 0;">
+                        <li v-for="buku in detailIsiPaket" :key="buku">{{ buku }}</li>
+                    </ul>
+                </div>
+
+                <div style="margin-top: 15px;">
+                    <button @click="submitDO" :disabled="!isFormDOUtamaValid" style="background-color: var(--success);">Proses Pengiriman DO</button>
+                </div>
+            </div>
+
+            <h3>Daftar Riwayat Pengiriman Aktif</h3>
+            <div v-for="(detail, noDO) in listTracking" :key="noDO" style="border: 1px solid #ddd; border-radius: 6px; padding: 15px; margin-bottom: 15px; background: #fff;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 10px;">
+                    <span style="font-size: 16px; font-weight: bold; color: var(--primary);">{{ noDO }}</span>
+                    <span class="badge status-aman" style="background-color: #007bff;">{{ detail.status }}</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 14px;">
+                    <div><strong>NIM / Nama:</strong> {{ detail.nim }} - {{ detail.nama }}</div>
+                    <div><strong>Ekspedisi:</strong> {{ detail.ekspedisi }}</div>
+                    <div><strong>Paket:</strong> {{ detail.paket }}</div>
+                    <div><strong>Tanggal Kirim:</strong> {{ detail.tanggalKirim }}</div>
+                    <div><strong>Total Biaya:</strong> Rp {{ detail.total.toLocaleString() }}</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="js/tracking-app.js"></script>
+</body>
+</html>
